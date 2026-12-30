@@ -77,6 +77,10 @@ for w in /sys/class/net/wl*; do
 done
 
 install -m 644 "$APP/install/waechter.service" /etc/systemd/system/waechter.service
+install -m 755 "$APP/install/updater.sh" /usr/local/sbin/waechter-updater
+install -m 644 "$APP/install/waechter-updater.path" "$APP/install/waechter-updater.service" /etc/systemd/system/
+echo 'd /run/waechter-update 0755 root root' >/etc/tmpfiles.d/waechter.conf
+mkdir -p /run/waechter-update
 cat >/usr/local/bin/waechter-update <<'EOF'
 #!/bin/bash
 set -euo pipefail
@@ -94,6 +98,7 @@ EOF
 chmod 755 /usr/local/bin/waechter-update /usr/local/bin/waechter-passwort-neu
 systemctl daemon-reload
 systemctl enable -q waechter
+systemctl enable -q --now waechter-updater.path
 systemctl restart waechter
 echo
 echo "Fertig. Öffne im Browser: http://$(hostname -I | awk '{print $1}'):8090"

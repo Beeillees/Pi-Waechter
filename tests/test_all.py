@@ -304,3 +304,41 @@ def test_falsches_mqtt_passwort(app, broker):
     app.ha.start()
     until(lambda: app.ha.error == "Benutzer oder Passwort stimmt nicht.")
     time.sleep(0)
+
+
+# --- Updates ---
+def test_updates(app, monkeypatch, tmp_path):
+    from waechter import updates
+    run = tmp_path / "run"
+    monkeypatch.setattr(updates, "RUN", str(run))
+    c, h = create_web(app).test_client(), {"X-Waechter": "1"}
+    c.post("/api/setup", json={"password": "geheimgeheim"}, headers=h)
+
+    def order(what):
+        return c.post("/api/updates", json={"what": what}, headers=h).status_code
+    assert order("system") == 400                    # Updater fehlt noch
+    run.mkdir()
+    assert order("rm -rf /") == 400
+    app.standby.taken = ("eth0", "192.168.178.5")
+    assert order("system") == 409                    # springt gerade für AdGuard ein
+    app.standby.taken = None
+    assert order("system") == 200 and (tmp_path / "update-auftrag").read_text() == "system\n"
+    assert order("waechter") == 409                  # läuft schon
+    (tmp_path / "update-auftrag").unlink()
+    (run / "status.json").write_text('{"job":"system","state":"running","text":"x","started":1,"finished":null}')
+    assert c.get("/api/status").json["updates"]["busy"]
+
+
+def test_neue_version_und_neustart(app, monkeypatch):
+    from waechter import updates
+    app.updates.latest = "99.0.0"
+    assert app.updates.newer == "99.0.0" and app.updates.count == 1
+    app.updates.latest = "0.9.12"
+    assert app.updates.newer is None
+    real = updates.os.path.exists
+    monkeypatch.setattr(updates.os.path, "exists", lambda p: p != "/run/reboot-required" and real(p))
+    monkeypatch.setattr(updates.platform, "release", lambda: "6.12.9+rpt-rpi-v8")
+    for modules, needed in ((["6.12.9+rpt-rpi-v8", "6.12.34+rpt-rpi-v8"], True), (["6.12.9+rpt-rpi-v8"], False),
+                            (["6.12.9+rpt-rpi-v8", "6.12.34+rpt-rpi-2712"], False)):
+        monkeypatch.setattr(updates.os, "listdir", lambda p, m=modules: m)
+        assert updates.reboot_needed() is needed

@@ -160,6 +160,8 @@ function draw(s) {
     $("#ag-hint").textContent = a.synced ? `Zuletzt abgeglichen: ${since(a.synced)}` : "Noch nicht abgeglichen";
   }
 
+  drawUpdates(s.updates);
+
   const facts = [];
   if (s.wifi !== null) facts.push(["WLAN-Empfang", `${quality(s.wifi)} (${s.wifi} dBm)`]);
   facts.push(["Telegram", !s.telegram.set ? "nicht eingetragen" : s.waiting ? `${s.waiting} Meldungen warten` : "bereit"],
@@ -170,12 +172,86 @@ function draw(s) {
   const notices = [];
   if (s.watch && !s.telegram.set) notices.push("Telegram fehlt noch, deshalb bekommst du keine Meldungen. Trage Bot-Token und Chat-ID in den Einstellungen ein.");
   else if (s.telegram.error) notices.push(s.telegram.error);
+  if (s.updates.newer) notices.push(`Für den Wächter gibt es Version ${s.updates.newer}. Unten unter „Updates“ spielst du sie ein.`);
+  if (s.updates.security) notices.push(`${s.updates.security} Sicherheitsupdates für das Betriebssystem warten. Unten unter „Updates“ spielst du sie ein.`);
+  if (s.updates.reboot && !s.updates.busy) notices.push("Der Pi braucht einen Neustart, damit Updates wirken. Den Knopf findest du unten unter „Updates“.");
   if (s.ha.set && s.ha.error) notices.push(`Home Assistant: ${s.ha.error}`);
   if (notices.join() !== $("#notices").dataset.shown) {
     $("#notices").dataset.shown = notices.join();
     $("#notices").replaceChildren(...notices.map((t) => el("p", { textContent: t })));
   }
 }
+
+// --- Updates ---
+const QUESTIONS = {
+  system: "Das Betriebssystem jetzt aktualisieren? Das kann bis zu einer halben Stunde dauern. Den Pi solange nicht ausstecken.",
+  alles: "Jetzt alles aktualisieren? Das kann bis zu einer halben Stunde dauern. Den Pi solange nicht ausstecken.",
+  neustart: "Den Pi jetzt neu starten? Er ist dann etwa eine Minute weg.",
+};
+let upKey = "", pageVersion = null;
+
+async function order(what, button) {
+  if (QUESTIONS[what] && !confirm(QUESTIONS[what])) return;
+  button.disabled = true;
+  try {
+    await api("/api/updates", { what });
+  } catch (err) {
+    $("#up-text").textContent = err.message;
+    $("#up-text").className = "error";
+    button.disabled = false;
+    return;
+  }
+  refresh();
+}
+
+function drawUpdates(u) {
+  if (pageVersion && pageVersion !== u.version) { location.reload(); return; }   // neue Fassung, neue Seite
+  pageVersion = u.version;
+  const key = JSON.stringify(u);
+  if (key === upKey) return;
+  upKey = key;
+  const n = u.packages.length;
+  const line = (name, isNew, text) => el("li", { className: isNew ? "new" : "" }, el("strong", { textContent: name }), el("span", { textContent: text }));
+  $("#up-list").replaceChildren(
+    line("Wächter", u.newer, u.newer ? `${u.version}, neu ist ${u.newer}` : `${u.version}, aktuell`),
+    line("AdGuard", u.adguard, u.adguard ? "neue Version da" : "aktuell"),
+    line("Betriebssystem", n, n ? `${n} ${n === 1 ? "Paket" : "Pakete"}${u.security ? `, davon ${u.security} für die Sicherheit` : ""}` : "aktuell"));
+
+  const buttons = [];
+  const add = (what, text, primary) => {
+    const b = el("button", { type: "button", textContent: text, className: primary ? "primary" : "" });
+    b.addEventListener("click", () => order(what, b));
+    buttons.push(b);
+  };
+  const own = u.newer || u.adguard;
+  if (!u.busy) {
+    if (u.reboot) add("neustart", "Pi neu starten", true);
+    if (own && n) add("alles", "Alles aktualisieren", true);
+    if (own) add("waechter", u.newer ? "Nur den Wächter" : "Nur AdGuard", !n);
+    if (n) add("system", "Nur das Betriebssystem", !own);
+    if (own && !n) buttons.at(-1).textContent = u.newer ? "Wächter aktualisieren" : "AdGuard aktualisieren";
+    if (n && !own) buttons.at(-1).textContent = "Betriebssystem aktualisieren";
+    add("suchen", "Nach Updates suchen");
+  }
+  $("#up-buttons").replaceChildren(...buttons);
+
+  const j = u.job, text = $("#up-text");
+  text.className = !u.busy && j && j.state === "failed" ? "error" : "";
+  text.textContent = u.busy ? `${j && j.state === "running" ? j.text : "Startet"} …`
+    : [j && j.job !== "suchen" && j.state === "failed" ? `${j.text}.` : j && j.job !== "suchen" ? `Letztes Update um ${since(j.finished)}: fertig.` : "",
+      u.error || "", u.checked ? `Zuletzt nachgesehen: ${since(u.checked)}` : "Sieht gerade nach …"].filter(Boolean).join(" ");
+  $("#up-log").hidden = !j;
+  if ($("#up-log").open) loadLog();
+}
+async function loadLog() {
+  try {
+    const box = $("#up-log pre");
+    box.textContent = (await api("/api/updates/log")).join("\n") || "Noch leer.";
+    box.scrollTop = box.scrollHeight;
+  } catch { /* beim nächsten Mal */ }
+}
+$("#up-log").addEventListener("toggle", () => { if ($("#up-log").open) loadLog(); });
+setInterval(() => { if (running && !document.hidden && status && status.updates.busy && $("#up-log").open) loadLog(); }, 3000);
 
 async function refresh() {
   clearTimeout(timer);

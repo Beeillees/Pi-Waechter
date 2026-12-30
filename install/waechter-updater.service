@@ -1,0 +1,8 @@
+[Unit]
+Description=Spielt Updates für Wächter und Betriebssystem ein
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/waechter-updater
+TimeoutStartSec=3h
+Nice=10

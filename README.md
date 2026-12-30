@@ -18,7 +18,7 @@ curl -fsSL https://raw.githubusercontent.com/Beeillees/Pi-Waechter/main/install/
 
 Danach im Browser `http://<Adresse des Pi>:8090` öffnen, Passwort festlegen, Aufgaben anhaken, Telegram und MQTT eintragen.
 
-- Aktualisieren: `sudo waechter-update`
+- Aktualisieren: auf der Statusseite unter „Updates“, für Wächter, AdGuard und Betriebssystem. Im Terminal geht `sudo waechter-update` (nur Wächter und AdGuard)
 - Passwort vergessen: `sudo waechter-passwort-neu`
 - Log ansehen: `journalctl -u waechter -f`
 

@@ -7,7 +7,7 @@ from datetime import timedelta
 import requests
 from flask import Flask, abort, jsonify, request, session
 
-from . import telegram
+from . import telegram, updates
 
 OPEN = {"index", "static", "me", "setup", "login"}
 
@@ -146,6 +146,7 @@ def create_web(app):
             bluetooth={"on": cfg.role_bluetooth, "error": bt.error, "scanning": bt.scanning, "set": bool(cfg.bt_uuid),
                        "near": bt.near, "seen": bt.seen, "rssi": bt.rssi, "limit": cfg.bt_near},
             adguard=app.standby.status(),
+            updates=app.updates.status(),
             telegram={"set": bool(cfg.tg_token and cfg.tg_chat), "error": app.tg_error},
             ha={"set": bool(cfg.mqtt_host), "connected": app.ha.connected, "error": app.ha.error})
 
@@ -170,6 +171,26 @@ def create_web(app):
     def check_now():
         app.wake.set()
         return jsonify(ok=True)
+
+    # --- Updates ---
+    @web.post("/api/updates")
+    def order_update():
+        what, up = body().get("what"), app.updates
+        if what not in updates.JOBS:
+            return problem("Das gibt es nicht.")
+        if not up.possible:
+            return problem("Dafür fehlt noch ein Teil auf dem Pi. Führe dort einmal „sudo waechter-update“ aus.")
+        if up.busy:
+            return problem("Es läuft schon ein Update.", 409)
+        if app.standby.active and what != "suchen":
+            return problem("Dieser Pi springt gerade für AdGuard ein. Mach das Update, wenn der Haupt-AdGuard "
+                           "wieder läuft, sonst ist kurz das Internet weg.", 409)
+        up.order(what)
+        return jsonify(ok=True)
+
+    @web.get("/api/updates/log")
+    def update_log():
+        return jsonify(app.updates.log_lines())
 
     # --- Einstellungen ---
     @web.get("/api/settings")

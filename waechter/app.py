@@ -15,6 +15,7 @@ from .adguard import Standby
 from .bluetooth import Bluetooth
 from .homeassistant import HomeAssistant
 from .settings import Settings, read_json, write_json
+from .updates import Updates
 
 log = logging.getLogger("waechter")
 INTERVAL = 30           # Sekunden zwischen zwei Runden
@@ -68,12 +69,14 @@ class App:
         self.ha = HomeAssistant(self)
         self.bluetooth = Bluetooth(self)
         self.standby = Standby(self, data_dir)
+        self.updates = Updates(self, data_dir)
 
     def start(self):
         checks.install_dns_fallback()
         self.ha.start()
         self.bluetooth.start()
         self.standby.start()
+        self.updates.start()
         for target in (self._watch_loop, self._send_loop, self._pulse):
             threading.Thread(target=target, daemon=True, name=target.__name__).start()
         sd_notify("READY=1")
@@ -241,7 +244,8 @@ class App:
 
     def ha_state(self):
         down = self.state["down"]
-        out = {"alive": True, "wifi": self.wifi, "problem": bool(down), "down": (", ".join(down) or "nichts")[:250]}
+        out = {"alive": True, "wifi": self.wifi, "problem": bool(down), "down": (", ".join(down) or "nichts")[:250],
+               "updates": bool(self.updates.count or self.updates.reboot)}
         if self.cfg.role_adguard:
             out["standby"] = self.standby.active
         if self.cfg.role_bluetooth:

@@ -100,6 +100,8 @@ class HomeAssistant:
                               entity_category="diagnostic"),
                 "problem": item(cfg.role_watch, "binary_sensor", "problem", "Ausfall", device_class="problem"),
                 "down": item(cfg.role_watch, "sensor", "down", "Nicht erreichbar", icon="mdi:lan-disconnect"),
+                "updates": item(True, "binary_sensor", "updates", "Updates", device_class="update",
+                                entity_category="diagnostic"),
                 "wifi": item(True, "sensor", "wifi", "WLAN-Signal", entity_category="diagnostic", **signal),
                 "standby": item(cfg.role_adguard, "binary_sensor", "standby", "Ersatz-AdGuard springt ein",
                                 icon="mdi:shield-refresh"),

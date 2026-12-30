@@ -1,0 +1,8 @@
+[Unit]
+Description=Wartet auf Update-Aufträge vom Wächter
+
+[Path]
+PathExists=/var/lib/waechter/update-auftrag
+
+[Install]
+WantedBy=multi-user.target

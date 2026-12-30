@@ -55,6 +55,15 @@ ul { list-style: none; margin: 0 0 1rem; padding: 0; }
 #targets .down span { color: var(--rot); }
 #targets span { color: var(--leise); text-align: right; }
 #targets small { grid-column: 2 / -1; overflow-wrap: anywhere; }
+#up-list { margin-bottom: .5rem; }
+#up-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-top: 1px solid var(--kante); }
+#up-list li:first-child { border-top: 0; }
+#up-list span { color: var(--leise); text-align: right; }
+#up-list .new span { color: var(--tinte); font-weight: 700; }
+#up-buttons { margin-top: .7rem; }
+#up-log { margin-top: .8rem; }
+#up-log summary { cursor: pointer; padding: .4rem 0; }
+#up-log pre { max-height: 20rem; overflow: auto; margin: 0; padding: .8rem; background: var(--feld); border: 1px solid var(--kante); font-size: .8rem; }
 #meter { position: relative; height: 1.6rem; margin: .7rem 0 .4rem; background: var(--feld); border: 1px solid var(--kante); border-radius: 3px; overflow: hidden; }
 #level { position: absolute; inset: 0 auto 0 0; background: var(--kante); }
 #level.near { background: var(--gruen); }
