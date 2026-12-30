@@ -60,7 +60,8 @@ class Api:
         r = self.session.request(method, f"{self.url}/control/{path}", json=data, timeout=(5, 60),
                                  allow_redirects=False)
         if r.status_code in (301, 302, 401, 403):
-            raise SyncError("Benutzer oder Passwort vom Haupt-AdGuard stimmt nicht.")
+            raise SyncError("Benutzer oder Passwort vom Haupt-AdGuard stimmt nicht." if self.session.auth else
+                            "Trage den Zugang zum Haupt-AdGuard ein, dann holt der Ersatz dessen Listen.")
         if r.status_code != 200:
             raise SyncError(f"AdGuard meldet Fehler {r.status_code} bei {path}: {r.text[:120].strip()}")
         try:
@@ -380,12 +381,8 @@ class Standby:
 
     def _sync(self):
         cfg = self.app.cfg
-        if not cfg.ag_user or not cfg.ag_password:
-            self.app.state["ag_error"] = "Trage den Zugang zum Haupt-AdGuard ein, dann holt der Ersatz dessen Listen."
-            self.next_sync = time.monotonic() + STEP
-            return
         try:
-            broken = sync(Api(cfg.ag_url, (cfg.ag_user, cfg.ag_password)), Api(LOCAL))
+            broken = sync(Api(cfg.ag_url, (cfg.ag_user, cfg.ag_password) if cfg.ag_user else None), Api(LOCAL))
             first = not self.synced
             self.app.state.update(ag_synced=time.time(), ag_error=(
                 f"Diese Listen ließen sich nicht laden: {', '.join(broken)}" if broken else None))

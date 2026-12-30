@@ -343,3 +343,13 @@ def test_neue_version_und_neustart(app, monkeypatch):
                             (["6.12.9+rpt-rpi-v8", "6.12.34+rpt-rpi-2712"], False)):
         monkeypatch.setattr(updates.os, "listdir", lambda p, m=modules: m)
         assert updates.reboot_needed() is needed
+
+
+def test_adguard_zugang(app, server):
+    server.code = 401
+    app.cfg.data["ag_url"] = server.url
+    app.standby._sync()
+    assert "Trage den Zugang" in app.state["ag_error"]
+    app.cfg.data.update(ag_user="x", ag_password="y")
+    app.standby._sync()
+    assert "stimmt nicht" in app.state["ag_error"]
