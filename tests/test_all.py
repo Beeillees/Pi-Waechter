@@ -325,7 +325,7 @@ def test_updates(app, monkeypatch, tmp_path):
     assert order("system") == 200 and (tmp_path / "update-auftrag").read_text() == "system\n"
     assert order("waechter") == 409                  # läuft schon
     (tmp_path / "update-auftrag").unlink()
-    (run / "status.json").write_text('{"job":"system","state":"running","text":"x","started":1,"finished":null}')
+    (run / "status.json").write_text('{"job":"system","state":"running","text":"x","started":%d,"finished":null}' % time.time())
     assert c.get("/api/status").json["updates"]["busy"]
 
 
