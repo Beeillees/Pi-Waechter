@@ -1,5 +1,6 @@
 """Die einzelnen Prüfungen. Jede gibt None zurück, wenn alles gut ist, sonst den Grund."""
 import os
+import re
 import secrets
 import socket
 import struct
@@ -80,7 +81,12 @@ def http(address):
     except requests.exceptions.Timeout:
         return "antwortet nicht"
     except requests.RequestException as e:
-        return "Gerät ist da, der Dienst nicht" if "refused" in str(e).lower() else "antwortet nicht"
+        if "refused" in str(e).lower():
+            return "Gerät ist da, der Dienst nicht"
+        # Verbindung kam zustande, wurde aber gekappt: Der Dienst spricht vermutlich nur https
+        if address.startswith("http://") and re.match(r"http://[^/]+:\d+", address):
+            return http("https" + address[4:])
+        return "antwortet nicht"
 
 
 def dns(address):

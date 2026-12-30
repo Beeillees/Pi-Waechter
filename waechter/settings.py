@@ -42,7 +42,7 @@ KINDS = {
 DEFAULT_TARGETS = [
     {"name": "Internet", "kind": "internet", "address": ""},
     {"name": "Proxmox", "kind": "tcp", "address": "192.168.178.121:8006"},
-    {"name": "Home Assistant", "kind": "http", "address": "http://192.168.178.107:8123"},
+    {"name": "Home Assistant", "kind": "http", "address": "https://192.168.178.107:8123"},
     {"name": "AdGuard", "kind": "dns", "address": "192.168.178.5"},
     {"name": "hosec", "kind": "http", "address": "http://192.168.178.72:8080"},
 ]

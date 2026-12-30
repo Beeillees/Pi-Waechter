@@ -1,8 +1,11 @@
 import json
 import socket
+import ssl
 import struct
+import subprocess
 import threading
 import time
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import paho.mqtt.client as mqtt
 import pytest
@@ -124,6 +127,21 @@ def test_http_und_tcp(server, monkeypatch):
     closed = f"127.0.0.1:{free_port()}"
     assert "Dienst nicht" in checks.check({"kind": "tcp", "address": closed})[0]
     assert "Dienst nicht" in checks.check({"kind": "http", "address": f"http://{closed}"})[0]
+
+
+def test_http_adresse_eines_https_dienstes(tmp_path, monkeypatch):
+    monkeypatch.setattr(checks.time, "sleep", lambda s: None)
+    key, cert = str(tmp_path / "k"), str(tmp_path / "c")
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", cert,
+                    "-subj", "/CN=test", "-days", "1"], check=True, capture_output=True)
+    web = ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(cert, key)
+    web.socket = context.wrap_socket(web.socket, server_side=True)
+    threading.Thread(target=web.serve_forever, daemon=True).start()
+    for scheme in ("http", "https"):
+        assert checks.check({"kind": "http", "address": f"{scheme}://127.0.0.1:{web.server_port}"})[0] is None
+    web.shutdown()
 
 
 def fake_dns(rcode=0):

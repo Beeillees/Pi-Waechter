@@ -214,7 +214,7 @@ async function loadHistory() {
 // --- Einstellungen ---
 const form = $("#settings");
 const KINDS = { http: "Webseite", tcp: "Port", dns: "DNS-Server", ping: "Ping", internet: "Internet" };
-const HINTS = { http: "http://192.168.178.107:8123", tcp: "192.168.178.121:8006", dns: "192.168.178.5", ping: "192.168.178.20", internet: "" };
+const HINTS = { http: "https://192.168.178.107:8123", tcp: "192.168.178.121:8006", dns: "192.168.178.5", ping: "192.168.178.20", internet: "" };
 
 function row(t) {
   const name = el("input", { value: t.name, className: "name", placeholder: "Name", ariaLabel: "Name" });
