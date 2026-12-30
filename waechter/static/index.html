@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Wächter</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<noscript>Der Wächter braucht JavaScript.</noscript>
+
+<main id="gate" hidden>
+  <form id="gate-form">
+    <h1>Wächter</h1>
+    <p id="gate-text"></p>
+    <input type="text" name="username" value="waechter" autocomplete="username" hidden>
+    <label>Passwort<input type="password" name="password" required></label>
+    <label id="gate-repeat">Passwort wiederholen<input type="password" name="repeat" autocomplete="new-password"></label>
+    <p class="error" role="alert"></p>
+    <button class="primary"></button>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header id="lamp" data-state="wait">
+    <div class="wrap">
+      <nav aria-label="Bereiche">
+        <strong id="node"></strong>
+        <button data-view="home" aria-current="page">Status</button>
+        <button data-view="history">Verlauf</button>
+        <button data-view="setup">Einstellungen</button>
+      </nav>
+      <h1 id="state" aria-live="polite">…</h1>
+      <p id="why"></p>
+    </div>
+  </header>
+
+  <main id="home" class="wrap">
+    <div id="notices"></div>
+    <section id="watching">
+      <ul id="targets"></ul>
+      <div class="row"><button id="check">Jetzt prüfen</button><button id="quiet"></button></div>
+    </section>
+    <section id="bt" hidden>
+      <h2>Bluetooth</h2>
+      <p id="bt-text"></p>
+      <div id="meter" role="img" hidden><i id="level"></i><b id="mark"></b></div>
+      <p><small id="bt-hint"></small></p>
+    </section>
+    <dl id="facts"></dl>
+  </main>
+
+  <main id="history" class="wrap" hidden><div id="entries"></div></main>
+
+  <main id="setup" class="wrap" hidden>
+    <form id="settings" novalidate>
+      <fieldset>
+        <legend>Was soll dieser Pi machen?</legend>
+        <label>Name<input name="name" autocomplete="off" placeholder="z. B. Wächter Haustür"></label>
+        <label class="tick"><input type="checkbox" name="role_watch"><span>Geräte überwachen<small>Meldet per Telegram, wenn etwas ausfällt.</small></span></label>
+        <label class="tick"><input type="checkbox" name="role_bluetooth"><span>Handy per Bluetooth erkennen<small>Meldet Home Assistant, wie nah dein Handy ist.</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Telegram</legend>
+        <p>Du kannst denselben Bot wie bei hosec nehmen.</p>
+        <label>Bot-Token<input name="tg_token" type="password" autocomplete="off" spellcheck="false"></label>
+        <label>Chat-ID<input name="tg_chat" autocomplete="off"></label>
+        <div class="row"><button type="button" id="tg-test">Testnachricht senden</button><output id="tg-result"></output></div>
+      </fieldset>
+      <fieldset>
+        <legend>Home Assistant</legend>
+        <p>Der Zugang zum MQTT-Broker, derselbe wie bei hosec.</p>
+        <div class="pair">
+          <label>Adresse<input name="mqtt_host" placeholder="z. B. 192.168.178.107" autocomplete="off"></label>
+          <label>Port<input name="mqtt_port" type="number"></label>
+        </div>
+        <div class="pair">
+          <label>Benutzer<input name="mqtt_user" autocomplete="off"></label>
+          <label>Passwort<input name="mqtt_password" type="password" autocomplete="new-password"></label>
+        </div>
+      </fieldset>
+      <fieldset id="set-watch">
+        <legend>Überwachte Geräte</legend>
+        <div id="rows"></div>
+        <p class="error" id="targets-error" role="alert"></p>
+        <div class="row"><button type="button" id="add">Gerät hinzufügen</button></div>
+        <label>Melden nach … Minuten Ausfall<input name="alert_after" type="number"></label>
+      </fieldset>
+      <fieldset id="set-bt">
+        <legend>Bluetooth</legend>
+        <label>Kennung deines Handys (UUID)<input name="bt_uuid" autocomplete="off" spellcheck="false" list="beacons"><datalist id="beacons"></datalist>
+          <small id="around"></small></label>
+        <label>„Ganz nah“ ab … dBm<input name="bt_near" type="number">
+          <small>Näher an 0 heißt näher dran. Stell dich mit dem Handy an die Tür, lies auf der Statusseite den Wert ab und trage etwa 5 weniger ein, also bei −60 dann −65.</small></label>
+      </fieldset>
+      <div class="save"><button class="primary">Einstellungen speichern</button><output id="save-result" role="status"></output></div>
+    </form>
+
+    <form id="password">
+      <fieldset>
+        <legend>Passwort ändern</legend>
+        <input type="text" name="username" value="waechter" autocomplete="username" hidden>
+        <div class="pair">
+          <label>Bisheriges<input name="old" type="password" autocomplete="current-password" required></label>
+          <label>Neues<input name="new" type="password" autocomplete="new-password" required></label>
+        </div>
+        <div class="row"><button>Passwort ändern</button><output role="status"></output></div>
+      </fieldset>
+    </form>
+    <div class="row"><button id="logout">Abmelden</button></div>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

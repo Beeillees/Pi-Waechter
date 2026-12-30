@@ -1,0 +1,28 @@
+[Unit]
+Description=Wächter – meldet Ausfälle im Heimnetz
+After=network-online.target bluetooth.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+User=waechter
+WorkingDirectory=/opt/waechter/app
+Environment=WAECHTER_DATA=/var/lib/waechter PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/waechter/venv/bin/python -m waechter
+StateDirectory=waechter
+StateDirectoryMode=0700
+Restart=always
+RestartSec=5
+WatchdogSec=180
+TimeoutStopSec=15
+# ping braucht dieses eine Recht, sonst darf der Wächter nichts Besonderes
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
