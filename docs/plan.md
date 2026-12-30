@@ -19,6 +19,6 @@
 
 1. Wächter (fertig)
 2. Bluetooth-Empfang (fertig). Danach in Home Assistant erst nur mitschreiben, wann die Tür aufgegangen wäre.
-3. Ersatz-AdGuard als dritte Aufgabe zum Anhaken (offen)
+3. Ersatz-AdGuard als dritte Aufgabe zum Anhaken (fertig). Gewählt: Adresse übernehmen statt zweitem DNS-Server in der Fritzbox, weil die nur einen lokalen DNS-Server verteilt und am Haupt-AdGuard nichts geändert werden muss.
 
 **Regel für die Tür:** nie nur Bluetooth. Vorher weg gewesen, Garage gerade ausgelöst, dann Handy ganz nah, dann einmal öffnen.

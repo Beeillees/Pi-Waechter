@@ -49,6 +49,11 @@
       <div id="meter" role="img" hidden><i id="level"></i><b id="mark"></b></div>
       <p><small id="bt-hint"></small></p>
     </section>
+    <section id="ag" hidden>
+      <h2>Ersatz-AdGuard</h2>
+      <p id="ag-text"></p>
+      <p><small id="ag-hint"></small></p>
+    </section>
     <dl id="facts"></dl>
   </main>
 
@@ -61,6 +66,7 @@
         <label>Name<input name="name" autocomplete="off" placeholder="z. B. Wächter Haustür"></label>
         <label class="tick"><input type="checkbox" name="role_watch"><span>Geräte überwachen<small>Meldet per Telegram, wenn etwas ausfällt.</small></span></label>
         <label class="tick"><input type="checkbox" name="role_bluetooth"><span>Handy per Bluetooth erkennen<small>Meldet Home Assistant, wie nah dein Handy ist.</small></span></label>
+        <label class="tick"><input type="checkbox" name="role_adguard"><span>Für AdGuard einspringen<small>Übernimmt, wenn der Haupt-AdGuard ausfällt. Nur für einen Pi am LAN-Kabel.</small></span></label>
       </fieldset>
       <fieldset>
         <legend>Telegram</legend>
@@ -94,6 +100,15 @@
           <small id="around"></small></label>
         <label>„Ganz nah“ ab … dBm<input name="bt_near" type="number">
           <small>Näher an 0 heißt näher dran. Stell dich mit dem Handy an die Tür, lies auf der Statusseite den Wert ab und trage etwa 5 weniger ein, also bei −60 dann −65.</small></label>
+      </fieldset>
+      <fieldset id="set-ag">
+        <legend>Ersatz-AdGuard</legend>
+        <p>Der Zugang zu deinem Haupt-AdGuard. Der Ersatz holt sich dort jede Stunde Listen und Einstellungen und ändert dort nichts.</p>
+        <label>Adresse<input name="ag_url" autocomplete="off" spellcheck="false"></label>
+        <div class="pair">
+          <label>Benutzer<input name="ag_user" autocomplete="off"></label>
+          <label>Passwort<input name="ag_password" type="password" autocomplete="new-password"></label>
+        </div>
       </fieldset>
       <div class="save"><button class="primary">Einstellungen speichern</button><output id="save-result" role="status"></output></div>
     </form>

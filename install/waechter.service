@@ -16,9 +16,9 @@ Restart=always
 RestartSec=5
 WatchdogSec=180
 TimeoutStopSec=15
-# ping braucht dieses eine Recht, sonst darf der Wächter nichts Besonderes
-AmbientCapabilities=CAP_NET_RAW
-CapabilityBoundingSet=CAP_NET_RAW
+# Nur diese drei Rechte: ping (RAW), DNS auf Port 53 (BIND), Adresse von AdGuard übernehmen (ADMIN)
+AmbientCapabilities=CAP_NET_RAW CAP_NET_BIND_SERVICE CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_RAW CAP_NET_BIND_SERVICE CAP_NET_ADMIN
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes

@@ -52,6 +52,7 @@ FIELDS = {
     "name": ("Wächter", r"[^\r\n<>&]{1,40}"),
     "role_watch": (True, None),
     "role_bluetooth": (False, None),
+    "role_adguard": (False, None),
     "alert_after": (3, (1, 120)),
     "tg_token": ("", r"(\d+:[\w-]{20,})?"),
     "tg_chat": ("", r"(-?\d{1,20})?"),
@@ -61,8 +62,11 @@ FIELDS = {
     "mqtt_password": ("", r"[^\r\n]{0,256}"),
     "bt_uuid": ("", r"([0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12})?"),
     "bt_near": (-65, (-100, -20)),
+    "ag_url": ("http://192.168.178.5", r"https?://((25[0-5]|2[0-4]\d|1?\d?\d)(\.(?!:|/|$)|(?=:|/|$))){4}(:\d{1,5})?/?"),
+    "ag_user": ("", r"[^\r\n]{0,128}"),
+    "ag_password": ("", r"[^\r\n]{0,256}"),
 }
-SECRETS = ("tg_token", "mqtt_password")
+SECRETS = ("tg_token", "mqtt_password", "ag_password")
 
 
 def check_targets(value):

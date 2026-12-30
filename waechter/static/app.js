@@ -99,6 +99,9 @@ const since = (ts) => (day(ts) === "Heute" ? "" : `${day(ts)}, `) + clock(ts);
 function headline(s) {
   const down = s.targets.filter((t) => t.down);
   if (s.offline) return ["warn", "Kein Netz", `Der Wächter erreicht seit ${since(s.offline)} die Fritzbox nicht. Solange meldet er nichts.`];
+  if (s.adguard.active) return ["warn", "Ersatz läuft", "AdGuard ist weg. Dieser Pi hat übernommen."];
+  if (!s.watch && s.adguard.on) return s.adguard.main_ok ? ["ok", "Steht bereit", "AdGuard läuft. Fällt er aus, springt dieser Pi ein."]
+    : ["warn", "AdGuard stumm", s.adguard.error || "Der Haupt-AdGuard antwortet nicht."];
   if (!s.watch) return s.bluetooth.on
     ? ["ok", s.bluetooth.near ? "Handy ist nah" : "Lauscht", "Dieser Pi erkennt nur dein Handy. Die Überwachung ist aus."]
     : ["warn", "Nichts zu tun", "Hake in den Einstellungen an, was dieser Pi machen soll."];
@@ -147,6 +150,14 @@ function draw(s) {
       $("#meter").setAttribute("aria-label", `Signal ${b.rssi} dBm`);
     }
     $("#bt-hint").textContent = b.rssi === null ? "" : `Signal ${b.rssi} dBm. Der Strich zeigt, ab wann „ganz nah“ gilt (${b.limit} dBm).`;
+  }
+
+  const a = s.adguard;
+  $("#ag").hidden = !a.on;
+  if (a.on) {
+    $("#ag-text").textContent = a.active ? `Eingesprungen seit ${since(a.active)}. Der Haupt-AdGuard ist weg, das Internet läuft über diesen Pi.`
+      : a.note || a.error || (a.main_ok ? "Steht bereit. Der Haupt-AdGuard läuft." : a.main_ok === null ? "Startet …" : "Der Haupt-AdGuard antwortet gerade nicht.");
+    $("#ag-hint").textContent = a.synced ? `Zuletzt abgeglichen: ${since(a.synced)}` : "Noch nicht abgeglichen";
   }
 
   const facts = [];
@@ -238,9 +249,11 @@ $("#add").addEventListener("click", () => {
 function showRoles() {
   $("#set-watch").hidden = !form.role_watch.checked;
   $("#set-bt").hidden = !form.role_bluetooth.checked;
+  $("#set-ag").hidden = !form.role_adguard.checked;
 }
 form.role_watch.addEventListener("change", showRoles);
 form.role_bluetooth.addEventListener("change", showRoles);
+form.role_adguard.addEventListener("change", showRoles);
 
 async function loadSettings() {
   const s = await api("/api/settings");

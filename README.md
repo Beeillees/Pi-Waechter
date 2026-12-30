@@ -4,6 +4,7 @@ Ein kleines Programm für einen Raspberry Pi, der auf das Heimnetz aufpasst. Im 
 
 - **Geräte überwachen:** prüft alle 30 Sekunden Internet, Proxmox, Home Assistant, AdGuard, hosec und was du sonst einträgst. Fällt etwas länger als 3 Minuten aus, kommt eine Telegram-Nachricht, und noch eine, wenn es wieder läuft.
 - **Handy per Bluetooth erkennen:** meldet Home Assistant, wie nah das Handy ist. Die Tür öffnet der Wächter nicht selbst.
+- **Für AdGuard einspringen:** Auf dem Pi läuft ein zweiter AdGuard mit, der sich stündlich Listen und Einstellungen vom Haupt-AdGuard holt. Fällt das Hauptgerät aus, übernimmt der Pi nach etwa 30 Sekunden dessen Adresse. An der Fritzbox muss nichts umgestellt werden. Kommt das Original zurück, gibt er sie wieder her.
 
 Es läuft auf mehreren Pis gleichzeitig. Jeder bekommt einen eigenen Namen.
 
@@ -30,6 +31,9 @@ Danach im Browser `http://<Adresse des Pi>:8090` öffnen, Passwort festlegen, Au
 - Die Seite ist nur aus dem Heimnetz erreichbar.
 - Die Installation schaltet auch die täglichen Debian-Sicherheitsupdates ein (ohne automatischen Neustart) und das Stromsparen beim WLAN aus.
 
+- Der Ersatz springt nur ein, wenn das Hauptgerät ganz weg ist (Server aus, Container gestoppt). Hängt nur das Programm AdGuard, während das Gerät noch an ist, sagt der Wächter Bescheid, kann aber nicht übernehmen.
+- Der Ersatz-AdGuard führt kein Abfrageprotokoll und keine Statistik, das schont die SD-Karte.
+
 ## Entwickeln
 
-`pip install -r requirements.txt pytest`, dann `pytest tests` (braucht `mosquitto` und `ping`).
+`pip install -r requirements.txt pytest`, dann `pytest tests` (braucht `mosquitto` und `ping`). Der Test mit zwei echten AdGuards läuft nur als root mit `WAECHTER_ADGUARD=/pfad/zu/AdGuardHome` und `pip install bcrypt`.

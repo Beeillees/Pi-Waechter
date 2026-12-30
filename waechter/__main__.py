@@ -44,6 +44,7 @@ def main():
 
     def stop(*_):
         def run():
+            app.standby.stop()
             app.ha.stop()
             os._exit(0)
         threading.Thread(target=run).start()

@@ -1,6 +1,7 @@
 """Herzstück: prüft reihum alle Geräte, merkt sich Ausfälle und schickt Meldungen."""
 import logging
 import os
+import re
 import socket
 import threading
 import time
@@ -10,6 +11,7 @@ from datetime import datetime
 import requests
 
 from . import __version__, checks, telegram
+from .adguard import Standby
 from .bluetooth import Bluetooth
 from .homeassistant import HomeAssistant
 from .settings import Settings, read_json, write_json
@@ -65,11 +67,13 @@ class App:
         self.last_rssi = 0
         self.ha = HomeAssistant(self)
         self.bluetooth = Bluetooth(self)
+        self.standby = Standby(self, data_dir)
 
     def start(self):
         checks.install_dns_fallback()
         self.ha.start()
         self.bluetooth.start()
+        self.standby.start()
         for target in (self._watch_loop, self._send_loop, self._pulse):
             threading.Thread(target=target, daemon=True, name=target.__name__).start()
         sd_notify("READY=1")
@@ -112,6 +116,9 @@ class App:
         if targets:
             with ThreadPoolExecutor(max_workers=8) as pool:
                 found = dict(zip((t["name"] for t in targets), pool.map(checks.check, targets), strict=True))
+            for t in targets:     # Gibt sich dieser Pi gerade selbst als AdGuard aus, ist das Original trotzdem weg
+                if self.standby.active and self.standby.main_ip in re.split(r"[/:]+", t["address"]):
+                    found[t["name"]] = ("Ersatz ist eingesprungen", None)
             # Bricht das eigene Netz mitten in der Runde weg, sagt das Ergebnis nichts über die Geräte
             if any(error for error, _ in found.values()) and not checks.network_ok():
                 self._offline()
@@ -235,6 +242,8 @@ class App:
     def ha_state(self):
         down = self.state["down"]
         out = {"alive": True, "wifi": self.wifi, "problem": bool(down), "down": (", ".join(down) or "nichts")[:250]}
+        if self.cfg.role_adguard:
+            out["standby"] = self.standby.active
         if self.cfg.role_bluetooth:
             out |= {"near": self.bluetooth.near, "seen": self.bluetooth.seen, "rssi": self.rssi_slow}
         return out

@@ -101,6 +101,8 @@ class HomeAssistant:
                 "problem": item(cfg.role_watch, "binary_sensor", "problem", "Ausfall", device_class="problem"),
                 "down": item(cfg.role_watch, "sensor", "down", "Nicht erreichbar", icon="mdi:lan-disconnect"),
                 "wifi": item(True, "sensor", "wifi", "WLAN-Signal", entity_category="diagnostic", **signal),
+                "standby": item(cfg.role_adguard, "binary_sensor", "standby", "Ersatz-AdGuard springt ein",
+                                icon="mdi:shield-refresh"),
                 "near": item(bt, "binary_sensor", "near", "Handy ganz nah", icon="mdi:cellphone-marker"),
                 "seen": item(bt, "binary_sensor", "seen", "Handy in Reichweite", icon="mdi:bluetooth"),
                 "rssi": item(bt, "sensor", "rssi", "Handy-Signal", **signal),

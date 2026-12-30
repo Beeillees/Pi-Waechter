@@ -145,6 +145,7 @@ def create_web(app):
             started=app.started,
             bluetooth={"on": cfg.role_bluetooth, "error": bt.error, "scanning": bt.scanning, "set": bool(cfg.bt_uuid),
                        "near": bt.near, "seen": bt.seen, "rssi": bt.rssi, "limit": cfg.bt_near},
+            adguard=app.standby.status(),
             telegram={"set": bool(cfg.tg_token and cfg.tg_chat), "error": app.tg_error},
             ha={"set": bool(cfg.mqtt_host), "connected": app.ha.connected, "error": app.ha.error})
 
@@ -182,8 +183,10 @@ def create_web(app):
             return problem("Nicht gespeichert. Schau dir die markierten Felder an.", fields=errors)
         if any(n.startswith("mqtt_") for n in changed):
             app.ha.start()
-        elif changed & {"name", "role_watch", "role_bluetooth"}:
+        elif changed & {"name", "role_watch", "role_bluetooth", "role_adguard"}:
             app.ha.announce()
+        if any(n.startswith("ag_") for n in changed):
+            threading.Thread(target=app.standby.reset, daemon=True).start()
         app.wake.set()
         return jsonify(ok=True, changed=sorted(changed))
 
