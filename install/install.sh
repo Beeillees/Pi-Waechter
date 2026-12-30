@@ -43,24 +43,23 @@ chmod -R a+rX /opt/waechter
 
 # AdGuard für den Ersatz-Betrieb. Läuft nur, wenn du es im Browser anhakst.
 adguard() {
-    local cpu file base tmp have latest
+    local cpu file base tmp dir=/opt/waechter/adguard
     case "$(dpkg --print-architecture)" in
         arm64) cpu=arm64 ;; armhf) cpu=armv7 ;; amd64) cpu=amd64 ;; *) return 1 ;;
     esac
-    [ "$cpu" = armv7 ] && [ "$(uname -m)" = armv6l ] && cpu=armv6
-    latest=$(curl -fsSLI -m 30 -o /dev/null -w '%{url_effective}' https://github.com/AdguardTeam/AdGuardHome/releases/latest) || return 1
-    latest=${latest##*/}
-    have=$(cat /opt/waechter/adguard/version 2>/dev/null || true)
-    [ "$have" = "$latest" ] && return 0
+    [ "$(uname -m)" = armv6l ] && cpu=armv6
     file=AdGuardHome_linux_$cpu.tar.gz
-    base=https://github.com/AdguardTeam/AdGuardHome/releases/download/$latest
+    base=https://github.com/AdguardTeam/AdGuardHome/releases/latest/download
     tmp=$(mktemp -d)
-    curl -fsSL -m 300 -o "$tmp/$file" "$base/$file" && curl -fsSL -m 30 -o "$tmp/checksums.txt" "$base/checksums.txt" \
-        && (cd "$tmp" && grep "/$file\$" checksums.txt | sha256sum -c --quiet) \
-        && tar xzf "$tmp/$file" -C "$tmp" \
-        && install -D -m 755 "$tmp/AdGuardHome/AdGuardHome" /opt/waechter/adguard/AdGuardHome.neu \
-        && mv /opt/waechter/adguard/AdGuardHome.neu /opt/waechter/adguard/AdGuardHome \
-        && echo "$latest" >/opt/waechter/adguard/version || { rm -rf "$tmp"; return 1; }
+    curl -fsSL -m 60 "$base/checksums.txt" | grep "/$file\$" >"$tmp/soll" || { rm -rf "$tmp"; return 1; }
+    if ! cmp -s "$tmp/soll" "$dir/version"; then      # nur laden, wenn es etwas Neues gibt
+        curl -fsSL -m 600 -o "$tmp/$file" "$base/$file" \
+            && (cd "$tmp" && sha256sum -c --quiet soll) \
+            && tar xzf "$tmp/$file" -C "$tmp" \
+            && install -D -m 755 "$tmp/AdGuardHome/AdGuardHome" "$dir/AdGuardHome.neu" \
+            && mv "$dir/AdGuardHome.neu" "$dir/AdGuardHome" \
+            && install -m 644 "$tmp/soll" "$dir/version" || { rm -rf "$tmp"; return 1; }
+    fi
     rm -rf "$tmp"
 }
 echo "Hole AdGuard ..."
