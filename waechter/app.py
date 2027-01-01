@@ -245,7 +245,7 @@ class App:
     def ha_state(self):
         down = self.state["down"]
         out = {"alive": True, "wifi": self.wifi, "problem": bool(down), "down": (", ".join(down) or "nichts")[:250],
-               "updates": bool(self.updates.count or self.updates.reboot)}
+               "updates": bool(self.updates.count or self.updates.reboot), "news": self.updates.summary}
         if self.cfg.role_adguard:
             out["standby"] = self.standby.active
         if self.cfg.role_bluetooth:

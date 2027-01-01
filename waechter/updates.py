@@ -74,6 +74,15 @@ class Updates:
     def count(self):
         return bool(self.newer) + bool(self.adguard) + bool(self.packages)
 
+    @property
+    def summary(self):
+        """Alles Offene in einer Zeile, für Home Assistant."""
+        n = len(self.packages)
+        return ", ".join(filter(None, [
+            self.newer and f"Wächter {self.newer}", self.adguard and "AdGuard",
+            n and f"Betriebssystem ({n} {'Paket' if n == 1 else 'Pakete'})",
+            self.reboot and "Neustart nötig"])) or "nichts"
+
     def job(self):
         """Was der Updater gerade macht oder zuletzt gemacht hat."""
         try:

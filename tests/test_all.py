@@ -290,7 +290,7 @@ def test_home_assistant(app, broker):
     assert config["components"]["problem"]["default_entity_id"] == "binary_sensor.wachter_haustur_problem"
     assert config["components"]["near"] == {"p": "binary_sensor"}
     state = json.loads(until(lambda: got.get(f"waechter/{node}/state")))
-    assert state["problem"] == "OFF" and state["alive"] == "ON"
+    assert state["problem"] == "OFF" and state["alive"] == "ON" and state["news"] == "nichts"
     app.cfg.data["role_bluetooth"] = True
     app.ha.announce()
     until(lambda: "near" in json.loads(got[f"waechter/{node}/state"]))
@@ -334,8 +334,12 @@ def test_neue_version_und_neustart(app, monkeypatch):
     from waechter import updates
     app.updates.latest = "99.0.0"
     assert app.updates.newer == "99.0.0" and app.updates.count == 1
+    assert app.updates.summary == "Wächter 99.0.0"
+    app.updates.packages, app.updates.reboot = ["a", "b"], True
+    assert app.updates.summary == "Wächter 99.0.0, Betriebssystem (2 Pakete), Neustart nötig"
+    app.updates.packages, app.updates.reboot = [], False
     app.updates.latest = "0.9.12"
-    assert app.updates.newer is None
+    assert app.updates.newer is None and app.updates.summary == "nichts"
     real = updates.os.path.exists
     monkeypatch.setattr(updates.os.path, "exists", lambda p: p != "/run/reboot-required" and real(p))
     monkeypatch.setattr(updates.platform, "release", lambda: "6.12.9+rpt-rpi-v8")
