@@ -13,6 +13,7 @@ import urllib3
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)   # Proxmox hat ein eigenes Zertifikat
 INTERNET = [("1.1.1.1", 443), ("8.8.8.8", 443), ("9.9.9.9", 443)]
 PUBLIC_DNS = ["1.1.1.1", "9.9.9.9"]
+REMEMBER = 300           # Sekunden, die eine nachgeschlagene Adresse gilt
 
 
 def dns_query(server, name, timeout=3, port=53):
@@ -41,9 +42,19 @@ def dns_query(server, name, timeout=3, port=53):
 
 
 _system_lookup = socket.getaddrinfo
+_known = {}              # gemerkte Adressen, damit AdGuard nicht bei jeder Runde gefragt wird
 
 
 def _lookup(host, *args, **kwargs):
+    key = (host, args, tuple(sorted(kwargs.items())))
+    found, until = _known.get(key, (None, 0))
+    if time.monotonic() >= until:
+        found = _ask(host, *args, **kwargs)
+        _known[key] = found, time.monotonic() + REMEMBER
+    return list(found)
+
+
+def _ask(host, *args, **kwargs):
     """Fällt AdGuard aus, muss die Meldung trotzdem raus: dann öffentliche Server fragen."""
     try:
         return _system_lookup(host, *args, **kwargs)
@@ -123,6 +134,7 @@ def check(target):
         if error is None:
             return None, round((time.monotonic() - start) * 1000)
         if attempt == 0:
+            _known.clear()       # vielleicht ist das Gerät umgezogen: beim zweiten Versuch neu nachschlagen
             time.sleep(2)
     return error, None
 

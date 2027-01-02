@@ -357,3 +357,20 @@ def test_adguard_zugang(app, server):
     app.cfg.data.update(ag_user="x", ag_password="y")
     app.standby._sync()
     assert "stimmt nicht" in app.state["ag_error"]
+
+
+def test_adresse_merken(monkeypatch):
+    asked, now = [], [1000.0]
+    monkeypatch.setattr(checks, "_known", {})
+    monkeypatch.setattr(checks, "_system_lookup", lambda host, *a, **k: asked.append(host) or ["adresse"])
+    monkeypatch.setattr(checks.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(checks.time, "sleep", lambda s: None)
+    for _ in range(10):      # 10 Runden in knapp 5 Minuten: eine Anfrage
+        assert checks._lookup("claude.test", 443) == ["adresse"]
+        now[0] += 30
+    assert len(asked) == 1
+    checks._lookup("claude.test", 443)
+    assert len(asked) == 2   # danach wieder nachsehen
+    monkeypatch.setitem(checks.KINDS, "tcp", lambda address: checks._lookup("claude.test", 443) and "antwortet nicht")
+    checks.check({"kind": "tcp", "address": "claude.test:443"})
+    assert len(asked) == 3   # antwortet das Gerät nicht, gilt die gemerkte Adresse nicht mehr
