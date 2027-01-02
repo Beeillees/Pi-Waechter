@@ -19,8 +19,8 @@ log = logging.getLogger("adguard")
 BINARY = os.environ.get("WAECHTER_ADGUARD", "/opt/waechter/adguard/AdGuardHome")
 DNS_PORT = int(os.environ.get("WAECHTER_DNS_PORT", "53"))
 LOCAL = "http://127.0.0.1:3085"
-STEP = 5                # Sekunden zwischen zwei Blicken auf den Haupt-AdGuard
-TAKE_AFTER = 25         # so lange muss er stumm sein, bevor der Ersatz einspringt
+STEP = 10               # Sekunden zwischen zwei Blicken auf den Haupt-AdGuard
+TAKE_AFTER = 20         # so lange muss er stumm sein, bevor der Ersatz einspringt
 SYNC_EVERY, SYNC_RETRY = 3600, 300
 
 CONFIG = """http:
