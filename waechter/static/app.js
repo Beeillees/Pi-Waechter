@@ -217,6 +217,11 @@ function drawUpdates(u) {
     line("AdGuard", u.adguard, u.adguard ? "neue Version da" : "aktuell"),
     line("Betriebssystem", n, n ? `${n} ${n === 1 ? "Paket" : "Pakete"}${u.security ? `, davon ${u.security} für die Sicherheit` : ""}` : "aktuell"));
 
+  if (!auto.contains(document.activeElement)) {
+    auto.auto_update.checked = u.auto;
+    auto.auto_time.value = u.auto_time;
+  }
+
   const buttons = [];
   const add = (what, text, primary) => {
     const b = el("button", { type: "button", textContent: text, className: primary ? "primary" : "" });
@@ -252,6 +257,20 @@ async function loadLog() {
 }
 $("#up-log").addEventListener("toggle", () => { if ($("#up-log").open) loadLog(); });
 setInterval(() => { if (running && !document.hidden && status && status.updates.busy && $("#up-log").open) loadLog(); }, 3000);
+
+// Haken und Uhrzeit gelten sofort, ohne Speichern-Knopf
+const auto = $("#auto");
+auto.addEventListener("submit", (e) => e.preventDefault());
+auto.addEventListener("change", async () => {
+  if (!auto.auto_time.value) return;
+  const output = $("output", auto);
+  try {
+    await api("/api/settings", { auto_update: auto.auto_update.checked, auto_time: auto.auto_time.value });
+    say(output, auto.auto_update.checked ? `Gespeichert. Jeden Tag um ${auto.auto_time.value} Uhr.` : "Gespeichert. Automatisch passiert nichts mehr.", true);
+  } catch (err) {
+    say(output, err.message, false);
+  }
+});
 
 async function refresh() {
   clearTimeout(timer);

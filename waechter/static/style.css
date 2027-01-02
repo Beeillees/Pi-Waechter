@@ -61,6 +61,11 @@ ul { list-style: none; margin: 0 0 1rem; padding: 0; }
 #up-list span { color: var(--leise); text-align: right; }
 #up-list .new span { color: var(--tinte); font-weight: 700; }
 #up-buttons { margin-top: .7rem; }
+#auto { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; align-items: start; margin-top: 1.2rem; }
+#auto label { margin: 0; }
+#auto .tick { flex: 1 1 18rem; }
+#auto input[type=time] { width: 8rem; }
+#auto output { flex: 1 0 100%; }
 #up-log { margin-top: .8rem; }
 #up-log summary { cursor: pointer; padding: .4rem 0; }
 #up-log pre { max-height: 20rem; overflow: auto; margin: 0; padding: .8rem; background: var(--feld); border: 1px solid var(--kante); font-size: .8rem; }
@@ -83,7 +88,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend { padding: 0; }
 #setup .row { margin-top: .9rem; }
 #setup label { display: block; margin-top: .9rem; }
-#setup .tick { display: grid; grid-template-columns: auto 1fr; gap: .8rem; align-items: start; padding: .5rem 0; cursor: pointer; }
+.tick { display: grid; grid-template-columns: auto 1fr; gap: .8rem; align-items: start; padding: .5rem 0; cursor: pointer; }
 .tick input { width: 1.6rem; min-height: 0; height: 1.6rem; margin: 0; accent-color: var(--petrol); }
 .pair { display: grid; gap: 0 1rem; }
 .target { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .8rem 0; border-top: 1px solid var(--kante); }

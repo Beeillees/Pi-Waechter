@@ -59,6 +59,11 @@
       <ul id="up-list"></ul>
       <p id="up-text" role="status"></p>
       <div class="row" id="up-buttons"></div>
+      <form id="auto">
+        <label class="tick"><input type="checkbox" name="auto_update"><span>Automatisch aktualisieren<small>Schaut jeden Tag um diese Uhrzeit nach und spielt alles ein, was da ist. Einen Neustart des Pi machst du weiter selbst.</small></span></label>
+        <label>Uhrzeit<input type="time" name="auto_time" required></label>
+        <output role="status"></output>
+      </form>
       <details id="up-log" hidden><summary>Protokoll</summary><pre tabindex="0"></pre></details>
     </section>
     <dl id="facts"></dl>

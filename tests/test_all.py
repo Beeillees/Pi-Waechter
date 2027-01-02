@@ -374,3 +374,52 @@ def test_adresse_merken(monkeypatch):
     monkeypatch.setitem(checks.KINDS, "tcp", lambda address: checks._lookup("claude.test", 443) and "antwortet nicht")
     checks.check({"kind": "tcp", "address": "claude.test:443"})
     assert len(asked) == 3   # antwortet das Gerät nicht, gilt die gemerkte Adresse nicht mehr
+
+def test_automatische_updates(app, monkeypatch, tmp_path):
+    from datetime import datetime, timedelta
+
+    from waechter import updates
+    at = lambda h, m=0: datetime(2027, 1, 3, h, m)  # noqa: E731
+    assert updates.due("04:00", at(3, 59)) is None and updates.due("04:00", at(5)) is None
+    assert updates.due("04:00", at(4)) == updates.due("04:00", at(4, 59)) == "2027-01-03"
+    assert updates.due("23:30", at(0, 15)) == "2027-01-02"      # über Mitternacht
+
+    run = tmp_path / "run"
+    run.mkdir()
+    monkeypatch.setattr(updates, "RUN", str(run))
+    up, file, orders = app.updates, tmp_path / "update-auftrag", []
+    monkeypatch.setattr(up, "check", lambda: None)
+    app.cfg.data.update(tg_token=TOKEN, tg_chat="1", auto_time=f"{datetime.now() - timedelta(minutes=5):%H:%M}")
+
+    def updater(state="done"):
+        """Spielt den root-Dienst: nimmt den Auftrag und meldet ihn als erledigt."""
+        what = file.read_text().strip()
+        file.unlink()
+        orders.append(what)
+        (run / "status.json").write_text(json.dumps({"job": what, "state": state, "text": "Kaputt", "started": 1,
+                                                     "finished": int(time.time())}))
+    up._auto()
+    assert not file.exists()                # ohne Haken passiert nichts
+    app.cfg.data["auto_update"] = True
+    app.standby.taken = ("eth0", "192.168.178.5")
+    up._auto()
+    assert not file.exists()                # gerade unpassend
+    app.standby.taken = None
+    up._auto()
+    updater()
+    up._auto()
+    assert orders == ["suchen"] and not file.exists()           # nichts Neues, nichts zu tun
+    up._auto()
+    assert not file.exists()                # nur einmal am Tag
+
+    app.state["auto_day"] = ""
+    up.latest = "99.0.0"
+    up._auto()
+    updater()
+    up._auto()
+    updater("failed")
+    assert orders[2:] == ["waechter"] and app.state["auto_run"]
+    up._auto()
+    assert not app.state["auto_run"] and "fehlgeschlagen" in app.state["outbox"][-1]["text"]
+    up._auto()
+    assert not file.exists()                # erst morgen wieder

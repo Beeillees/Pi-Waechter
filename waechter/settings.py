@@ -65,6 +65,8 @@ FIELDS = {
     "ag_url": ("http://192.168.178.5", r"https?://((25[0-5]|2[0-4]\d|1?\d?\d)(\.(?!:|/|$)|(?=:|/|$))){4}(:\d{1,5})?/?"),
     "ag_user": ("", r"[^\r\n]{0,128}"),
     "ag_password": ("", r"[^\r\n]{0,256}"),
+    "auto_update": (False, None),
+    "auto_time": ("04:30", r"([01]\d|2[0-3]):[0-5]\d"),
 }
 SECRETS = ("tg_token", "mqtt_password", "ag_password")
 

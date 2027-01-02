@@ -4,6 +4,7 @@ set -uo pipefail
 umask 022
 ORDER=/var/lib/waechter/update-auftrag
 RUN=/run/waechter-update
+APP=/opt/waechter/app
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8
 
 read -r -n 20 what <"$ORDER" || true
@@ -34,8 +35,20 @@ system() {
     fi
 }
 waechter() {
+    local old
     status running "Aktualisiert den Wächter"
-    /usr/local/bin/waechter-update </dev/null || failed="${failed}Wächter nicht aktualisiert. "
+    old=$(git -C "$APP" rev-parse HEAD)
+    /usr/local/bin/waechter-update </dev/null && return
+    failed="${failed}Wächter nicht aktualisiert. "
+    # Startet die neue Fassung nicht, muss der Pi trotzdem weiter aufpassen: zurück zur alten
+    if [ "$(git -C "$APP" rev-parse HEAD)" != "$old" ]; then
+        echo "== Zurück zur alten Fassung"
+        git -C "$APP" reset -q --hard "$old" \
+            && /opt/waechter/venv/bin/pip install -q --no-cache-dir --disable-pip-version-check -r "$APP/requirements.txt" </dev/null \
+            && install -m 644 "$APP/install/waechter.service" /etc/systemd/system/waechter.service \
+            && systemctl daemon-reload && systemctl reset-failed waechter; systemctl restart waechter \
+            && failed="${failed}Die alte Fassung läuft weiter. "
+    fi
 }
 
 {
